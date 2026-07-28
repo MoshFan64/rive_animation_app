@@ -28,10 +28,61 @@ class _LoginScreenState extends State<LoginScreen> {
   // Timer para detener la mirada al dejar de escribir
   Timer? _typingDebounce;
 
-  // Crear variables para focusNode
+  //5.1 Controllers para manipular el texto ecrito por el usuario
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+
+  //5.2 Errores para mostrar en la UI 
+  String? emailError;
+  String? passwordError;
+
+  //5.3 Validadores de email y password
+  bool isValidEmail(String email) {
+    final regularExpEmail = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+    return regularExpEmail.hasMatch(email);
+  }
+
+  bool isValidPassword(String password) {
+    final regularExpPassword = RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$',);
+    return regularExpPassword.hasMatch(password);
+  }
+
+  //5.4 Acción al botón
+  void _onLogin(){
+    //Usar trim() para eliminar espacios en blanco al inicio y al final del email
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+
+    //Recalcular errores
+    final emailMsgError = isValidEmail(email) ? null : 'Email invalido';
+    final passwordMsgError = isValidPassword(password) ? null : '8 caracteres minimo, 1 mayuscula, 1 minuscula, 1 numero y 1 caracter especial';
+  
+  //5.5 Notificar cambios
+  setState(() {
+    emailError = emailMsgError;
+    passwordError = passwordMsgError;
+  });
+
+  //5.6 Cerrar el teclado y bajar las manos
+  FocusScope.of(context).unfocus();
+  _typingDebounce?.cancel();
+  _isChecking?.change(false);
+  _isHandsUp?.change(false);
+  _numLook?.value = 50;
+
+  //5.7 Activar los triggers
+  if(emailMsgError == null && passwordMsgError == null){
+    _trigSuccess?.fire();
+    } else {
+      _trigFail?.fire();
+    }
+  }
+
+  //2.1 Crear variables para focusNode
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
 
+  //2.2 Listeners
   @override
   void initState() {
     super.initState();
@@ -61,6 +112,8 @@ class _LoginScreenState extends State<LoginScreen> {
     _passwordFocus.dispose();
     _typingDebounce?.cancel();
     super.dispose();
+
+    //5.10 
   }
 
   @override
@@ -101,6 +154,8 @@ class _LoginScreenState extends State<LoginScreen> {
               // Para separar los elementos de la pantalla
               const SizedBox(height: 10),
               TextField(
+                //5.8.1 Enlazar controller de email
+                controller: emailController,
                 // Foco en el email
                 focusNode: _emailFocus,
                 onChanged: (value) {
@@ -122,6 +177,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Para mostrar un tipo de teclado especifico
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
+                  //5.9.1 Mostrar texto de error del email
+                  errorText: emailError,
                   hintText: 'your@email.com',
                   prefixIcon: const Icon(Icons.email),
                   border: OutlineInputBorder(
@@ -130,6 +187,8 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 10),
               TextField(
+                //5.8.2 Enlazar controller de contraseña
+                controller: passwordController,
                 // Foco en la contraseña
                 focusNode: _passwordFocus,
                 onChanged: (value) {
@@ -138,6 +197,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 },
                 obscureText: _obscureText,
                 decoration: InputDecoration(
+                  //5.9.2 Mostrar texto de error de la contraseña
+                  errorText: passwordError,
                   hintText: 'Password',
                   prefixIcon: const Icon(Icons.lock),
                   suffixIcon: IconButton(
@@ -154,6 +215,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),
+              ),
+              const SizedBox(height: 10),
+              MaterialButton(
+                //Toma todo el ancho posible
+                minWidth: size.width,
+                height: 50,
+                onPressed: _onLogin,
+                color: Colors.blueAccent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                textColor: Colors.white,
+                child: const Text('Login', style: TextStyle(color: Colors.white, fontSize: 18)),
               ),
             ],
           ),
